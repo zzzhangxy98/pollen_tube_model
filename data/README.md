@@ -1,0 +1,10 @@
+# Figure S12 sampling designs
+
+These inputs define the perturbations applied to the Figure 6B WT baseline at 36 HAE. The simulations and all plotted values are computed locally.
+
+| File | Contents |
+|---|---|
+| [local_design.mat](inputs/local_design.mat) | The 24 parameter names, six perturbation fractions and output names. Figure S12A uses the ±10% pair. |
+| [global_design.mat](inputs/global_design.mat) | The 500 × 22 matrix of parameter values (`P`) and ordered parameter names (`sweep_params`). Each row specifies one simulation. |
+
+The [analysis guide](../docs/ANALYSES.md) gives the sampling seed and transformation. [main_figure_config.m](../01_model/main_figure_config.m) and [setup_parameters.m](../01_model/setup_parameters.m) define the baseline. All generated data are written under `outputs/`.

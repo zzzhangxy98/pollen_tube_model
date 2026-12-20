@@ -1,0 +1,19 @@
+# MATLAB results, local settings and editor files
+/outputs/
+*.asv
+*.m~
+*.autosave
+*.mexa64
+*.mexw64
+*.mexmaci64
+*.mexmaca64
+*.log
+matlab_crash_dump.*
+slprj/
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
