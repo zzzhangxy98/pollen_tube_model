@@ -13,6 +13,11 @@ slprj/
 .vscode/
 .idea/
 
+# Python layout tools
+__pycache__/
+*.py[cod]
+.venv/
+
 # Operating system files
 .DS_Store
 Thumbs.db

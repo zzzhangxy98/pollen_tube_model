@@ -17,8 +17,8 @@ params_base = struct();
 
 % Environmental parameters
 params_base.y_boundary = 200;
-params_base.stigma_length = 500;
-params_base.diffusion_tau = 2.5;
+params_base.stigma_length = 450;
+params_base.diffusion_tau = 13;
 
 % Motion parameters
 params_base.v_min = 80;
@@ -54,7 +54,7 @@ params_base.n_v = 2;
 params_base.arrival_distance = 20;
 
 % Maximum additional STH4-dependent speed (micrometres per hour).
-params_base.v_add_STH = 880;
+params_base.v_add_STH = 750;
 
 %% Genotype definitions
 genotypes(1).name = 'Wild Type (WT)';

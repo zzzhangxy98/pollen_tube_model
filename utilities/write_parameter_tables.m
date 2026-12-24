@@ -39,7 +39,7 @@ times(1:4,:) = repmat(reshape(delays(idx),1,[]),4,1);
 positions = vertcat(ovules.pos);
 T = array2table([(1:numel(ovules))',positions,times,cfg.mat_times(:)], ...
     'VariableNames',{'ovule','x_um','y_um','Fig5_24HAE_h','Fig5_36HAE_h', ...
-    'Fig5_42HAE_h','Fig6_WT_sth4_36HAE_h'});
+    'Fig5_42HAE_h','Fig6_WT_sth4_24HAE_h'});
 writetable(T,fullfile(root_dir,'outputs','tables','ovule_maturation_times.csv'));
 end
 

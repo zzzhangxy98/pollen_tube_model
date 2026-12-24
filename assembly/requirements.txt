@@ -1,0 +1,5 @@
+numpy
+scipy
+Pillow
+reportlab
+PyMuPDF>=1.24.3

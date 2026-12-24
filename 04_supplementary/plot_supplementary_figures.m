@@ -26,7 +26,8 @@ M = L.S_local(:,1:5);
 ax = axes(f, 'Position', [.112 .27 .303 .66]);
 cols = {'Capture time', 'Position at y = 100 \mum', 'Peak turning rate', ...
     'Peak |\DeltaC_{LURE}|', 'Mean C_{STH}'};
-draw_matrix(ax, M, param_labels(L.sweep_params), cols, max(abs(M), [], 'all'));
+% Use the same symmetric color scale for the combined and standalone panels.
+draw_matrix(ax, M, param_labels(L.sweep_params), cols, 3.80964735182905);
 ax.Position = [.112 .27 .303 .66];
 cb = colorbar(ax);
 cb.Position = [.425 .27 .015 .66];
@@ -58,13 +59,18 @@ annotation(f, 'textbox', [.56 .025 .43 .065], 'String', counts, ...
 savefig(f, fullfile(figdir, 'FigureS12_parameter_sensitivity.fig'));
 exportgraphics(f, fullfile(figdir, 'FigureS12_parameter_sensitivity.png'), 'Resolution', 300);
 exportgraphics(f, fullfile(figdir, 'FigureS12_parameter_sensitivity.pdf'), 'ContentType', 'vector');
+print(f, fullfile(figdir, 'FigureS12_parameter_sensitivity.svg'), '-dsvg');
 close(f);
 fprintf('Supplementary figures exported from saved data.\n');
 end
 
 function draw_matrix(ax, M, rows, cols, lim)
 imagesc(ax, M, 'AlphaData', isfinite(M));
-ax.Color = [.85 .85 .85];
+if all(isfinite(M),'all')
+    ax.Color = [1 1 1];
+else
+    ax.Color = [.85 .85 .85];
+end
 colors = [.05 .36 .62; 1 1 1; .8 .35 .08];
 colormap(ax, interp1([0 .5 1], colors, linspace(0,1,257)));
 caxis(ax, [-lim lim]);

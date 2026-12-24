@@ -5,7 +5,7 @@ function ovules = make_ovules(maturation_times, varargin)
 %   maturation_times - 1xN vector of t_mature values (hours)
 %   Optional name-value pairs (all applied uniformly to every ovule):
 %     'A_peak'       (default 10.0)
-%     'sigma'        (default 100)
+%     'sigma'        (default 99)
 %     'shape_factor' (default 2)
 %     'x_start'      (default 600 µm)
 %     'x_spacing'    (default 180 µm)
@@ -16,7 +16,7 @@ function ovules = make_ovules(maturation_times, varargin)
 
     p = inputParser;
     addParameter(p, 'A_peak',       10.0, @isscalar);
-    addParameter(p, 'sigma',        100,  @isscalar);
+    addParameter(p, 'sigma',        99,   @isscalar);
     addParameter(p, 'shape_factor', 2,    @isscalar);
     addParameter(p, 'x_start',      600,  @isscalar);
     addParameter(p, 'x_spacing',    180,  @isscalar);

@@ -9,9 +9,8 @@ function out = run_condition(cfg)
 %   .param_overrides struct; fields replace entries in params (e.g. k_turn_1, k_turn_6,
 %                    k_upg, S_signal_max). Special per-ovule keys:
 %                      .sigma, .A_peak, .shape_factor — applied to every ovule.
-%   .mat_times       1xN maturation-time vector. Figure S14 defaults:
-%                    ovules 1-4 at t=2.0, 5-10 at t=0, sigma=100.
-%                    For Figures 5, 6 and S12, start with main_figure_config.
+%   .mat_times       1xN maturation-time vector. Default: 24 HAE,
+%                    24 HAE onset times and sigma=99 um.
 %   .ovule_kw        cell array of extra name-value pairs passed to make_ovules
 %                    (e.g. {'x_spacing', 120}).
 %   .tspan           [t0 tf] (default [0 8])
@@ -21,8 +20,7 @@ function out = run_condition(cfg)
 %                    for a constant-speed comparison.
 %   .ode_fcn         function handle (default @final_bio_ode_v8_multisource_v5).
 %                    Supply a compatible function handle to examine a modified model.
-%   .solver          'ode15s' (default) | 'ode45' | 'ode15s_tight'
-%                    main_figure_config uses ode15s_tight.
+%   .solver          'ode15s_tight' (default) | 'ode15s' | 'ode45'
 %
 % Output struct:
 %   .t, .y, .te, .ye, .ie - raw ODE output
@@ -31,13 +29,18 @@ function out = run_condition(cfg)
 %   .cfg                  - echo of the input config
 
     %% ---- Defaults ----
+    if nargin == 0, cfg = struct(); end
     if ~isfield(cfg, 'fig_type'),        cfg.fig_type = 'fig6';        end
     if ~isfield(cfg, 'genotype'),        cfg.genotype = 'WT';          end
     if ~isfield(cfg, 'param_overrides'), cfg.param_overrides = struct();end
     if ~isfield(cfg, 'tspan'),           cfg.tspan = [0 8];            end
     if ~isfield(cfg, 'theta0_offset'),   cfg.theta0_offset = 0;        end
     if ~isfield(cfg, 'ovule_kw'),        cfg.ovule_kw = {};            end
-    if ~isfield(cfg, 'solver'),          cfg.solver = 'ode15s';        end
+    if ~isfield(cfg,'solver') || ~isfield(cfg,'mat_times')
+        defaults = main_figure_config('fig6');
+        if ~isfield(cfg,'solver'), cfg.solver = defaults.solver; end
+        if ~isfield(cfg,'mat_times'), cfg.mat_times = defaults.mat_times; end
+    end
     if ~isfield(cfg, 'ode_fcn'),         cfg.ode_fcn = @final_bio_ode_v8_multisource_v5; end
 
     [params_base, genotypes] = setup_parameters(cfg.fig_type);
@@ -51,10 +54,6 @@ function out = run_condition(cfg)
     end
 
     %% ---- Ovule layout ----
-    if ~isfield(cfg, 'mat_times')
-        cfg.mat_times      = zeros(1, 10);
-        cfg.mat_times(1:4) = 2.0;
-    end
     ovules = make_ovules(cfg.mat_times, cfg.ovule_kw{:});
 
     %% ---- Apply overrides ----

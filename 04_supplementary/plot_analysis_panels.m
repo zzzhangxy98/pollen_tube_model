@@ -17,6 +17,9 @@ end
 
 % Figure S14. Matched starting positions, with zero initial heading.
 D = load(fullfile(data, 'position_ensemble.mat'), 'ensemble');
+percent = (0:0.1:100)';
+capture_h = nan(20, 2);
+C_normalized = nan(numel(percent), 20, 2);
 tt = linspace(0, 6, 300)';
 dt = 0.02;
 C = nan(300, 20, 2);
@@ -25,12 +28,18 @@ for g = 1:2
     for i = 1:20
         r = D.ensemble{i,g};
         [t, ~, cc] = extract_clure_series(r);
+        % Align each trajectory from pollination to its own capture before averaging.
+        assert(t(1) == 0 && ~isempty(r.te) && abs(t(end)-r.te(1)) < 1e-8, ...
+            'Figure S14A requires a complete trajectory to capture (group %d, start %d).', g, i);
+        capture_h(i,g) = t(end);
+        C_normalized(:,i,g) = interp1(t, cc, capture_h(i,g)*(percent/100), 'linear');
         % Differentiate each resampled x trajectory before averaging.
         [~, tv, xf] = extract_velocity(r, 'resample_dt', dt);
         C(:,i,g) = interp1(t, cc, tt);
         V(:,i,g) = interp1(tv, gradient(xf,dt), tt);
     end
 end
+assert(all(isfinite(C_normalized(:))), 'Missing guidance levels in Figure S14A.');
 % The final velocity sample may precede the final state of a trajectory.
 count = @(a) squeeze(sum(isfinite(a), 2));
 cut = find(all([count(C) count(V)] >= 15, 2), 1, 'last');
@@ -41,46 +50,23 @@ avail = count(C);
 avail_vx = count(V);
 avg = @(a) squeeze(mean(a, 2, 'omitnan'));
 spread = @(a) squeeze(std(a, 0, 2, 'omitnan'));
-means = {avg(C), avg(V)};
-deviations = {spread(C), spread(V)};
-curves = array2table([tt means{1} deviations{1} avail means{2} deviations{2} avail_vx], ...
+means = {avg(C_normalized), avg(V)};
+deviations = {spread(C_normalized), spread(V)};
+normalized = array2table([percent means{1} deviations{1} count(C_normalized)], ...
+    'VariableNames',{'time_percent','C_WT','C_sth4','C_SD_WT','C_SD_sth4','C_N_WT','C_N_sth4'});
+writetable(normalized, fullfile(data, 'FigureS14A_normalized.csv'));
+% Retain the levels in hours alongside the velocities plotted in panel B.
+curves = array2table([tt avg(C) spread(C) avail means{2} deviations{2} avail_vx], ...
     'VariableNames',{'time_h','C_WT','C_sth4','C_SD_WT','C_SD_sth4','C_N_WT','C_N_sth4', ...
     'vx_WT','vx_sth4','vx_SD_WT','vx_SD_sth4','vx_N_WT','vx_N_sth4'});
 writetable(curves, fullfile(out, 'data', 'FigureS14_curves.csv'));
 save(fullfile(out, 'data', 'FigureS14_plotted_data.mat'), ...
-    'tt', 'C', 'V', 'avail', 'avail_vx', 'cut');
+    'percent', 'capture_h', 'C_normalized', 'tt', 'C', 'V', 'avail', 'avail_vx', 'cut');
 
-f = panel_figure(1000, 420);
-tiledlayout(f, 1, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
-colors = [.05 .36 .62; .8 .35 .08];
-styles = {'-', '--'};
-names = {'WT', '{\it sth4}'};
-units = {'C_{LURE}^{avg} (a.u.)', ['Longitudinal velocity (' char(181) 'm h^{-1})']};
-for k = 1:2
-    ax = nexttile;
-    hold(ax, 'on');
-    title(ax, ' ');
-    for g = 1:2
-        m = means{k}(:,g);
-        sd = deviations{k}(:,g);
-        valid = isfinite(m) & isfinite(sd);
-        patch(ax, [tt(valid); flipud(tt(valid))], ...
-            [m(valid)-sd(valid); flipud(m(valid)+sd(valid))], colors(g,:), ...
-            'FaceAlpha', .13, 'EdgeColor', 'none', 'HandleVisibility', 'off');
-        plot(ax, tt, m, styles{g}, 'Color', colors(g,:), ...
-            'LineWidth', 2, 'DisplayName', names{g});
-    end
-    xlabel(ax, 'Time (h)');
-    ylabel(ax, units{k});
-    legend(ax, 'Location', 'northwest');
-    box(ax, 'on');
-    xlim(ax, [0 ceil(tt(end))]);
-    xticks(ax, 0:ceil(tt(end)));
-    if k == 2, ylim(ax, [0 820]); end
-    panel_letter(f, char('A'+k-1), .006+(k-1)*.472, .985);
-end
-drawnow;
-export_publication_figure(f, fullfile(figdir, 'FigureS14_guidance_and_speed'));
+% Only panel B uses an hourly display window.
+base = fullfile(figdir,'FigureS14_guidance_and_speed');
+draw_s14(percent, tt, means, deviations, max(4,tt(end)), base);
+draw_s14(percent, tt, means, deviations, 4, [base '_0to4h']);
 
 if strcmp(scope,'s14'), return; end
 
@@ -124,7 +110,7 @@ M = L.S_local(:,1:5);
 f = panel_figure(850, 900);
 cols = {'Capture time', 'Position at y = 100 \mum', 'Peak turning rate', ...
     'Peak |\DeltaC_{LURE}|', 'Mean C_{STH}'};
-matrix_plot(M, labels(L.sweep_params), cols, max(abs(M), [], 'all'), 'Signed elasticity');
+matrix_plot(M, labels(L.sweep_params), cols, 3.80964735182905, 'Signed elasticity');
 title('Local sensitivity  |  24 parameters, \pm10%', 'FontSize', 15);
 xtickangle(28);
 export_panel(f, 'Sensitivity_local', figdir);
@@ -165,7 +151,55 @@ colormap(ax, blue_map);
 cb = colorbar(ax);
 cb.Label.String = 'Longitudinal capture position (\mum)';
 export_panel(f, 'Reachability_summary', figdir);
-fprintf('All five figures exported\n');
+fprintf('Figure S14 and additional analyses exported.\n');
+end
+
+function draw_s14(percent, tt, means, deviations, max_time, base_path)
+f = panel_figure(1120, 458);
+times = {percent, tt};
+labels_x = {'Normalized time to capture (%)', 'Time after pollination (h)'};
+positions = [.080 .168 .395 .745; .579 .168 .395 .745];
+colors = [.05 .36 .62; .8 .35 .08];
+styles = {'-', '--'};
+names = {'WT', '{\it sth4}'};
+units = {'C_{LURE}^{avg} (a.u.)', ['Longitudinal velocity (' char(181) 'm h^{-1})']};
+for k = 1:2
+    ax = axes('Parent', f, 'Position', positions(k,:));
+    x = times{k};
+    hold(ax, 'on');
+    ax.LineWidth = .85;
+    ax.TickDir = 'out';
+    ax.Box = 'on';
+    ax.Layer = 'top';
+    ax.FontSize = 12;
+    if k == 1
+        xlim(ax, [0 100]); xticks(ax, 0:20:100);
+        ylim(ax, [0 1.06]); yticks(ax, 0:.2:1);
+    else
+        xlim(ax, [0 max_time]); xticks(ax, 0:floor(max_time));
+        ylim(ax, [0 820]); yticks(ax, 0:200:800);
+    end
+    for g = 1:2
+        m = means{k}(:,g);
+        sd = deviations{k}(:,g);
+        valid = isfinite(m) & isfinite(sd);
+        patch(ax, [x(valid); flipud(x(valid))], ...
+            [m(valid)-sd(valid); flipud(m(valid)+sd(valid))], colors(g,:), ...
+            'FaceAlpha', .13, 'EdgeColor', 'none', 'HandleVisibility', 'off');
+    end
+    for g = 1:2
+        plot(ax, x, means{k}(:,g), styles{g}, 'Color', colors(g,:), ...
+            'LineWidth', 2.2, 'DisplayName', names{g});
+    end
+    xlabel(ax, labels_x{k}, 'FontSize', 13);
+    ylabel(ax, units{k}, 'FontSize', 13.5);
+    legend(ax, 'Location', 'northwest', 'FontSize', 11, 'Box', 'off');
+    annotation(f, 'textbox', [.007+(k-1)*.499 .917 .04 .076], ...
+        'String', char('A'+k-1), 'FontName', 'Arial', 'FontSize', 17, ...
+        'FontWeight', 'bold', 'LineStyle', 'none', 'Margin', 0);
+end
+drawnow;
+export_publication_figure(f, base_path);
 end
 
 function f = panel_figure(width, height)
